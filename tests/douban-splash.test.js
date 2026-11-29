@@ -92,6 +92,7 @@ test('模块启用指定第三方域名与精准图片路径规则，不扩大�
   const domainRules = [
     'DOMAIN,api-access.pangolin-sdk-toutiao.com,REJECT',
     'DOMAIN,api-access.pangolin-sdk-toutiao1.com,REJECT',
+    'DOMAIN,api-access.pangolin-sdk-toutiao-b.com,REJECT',
     'DOMAIN,dsp-x.jd.com,REJECT',
     'DOMAIN,mi.gdt.qq.com,REJECT',
     'DOMAIN,sdk.e.qq.com,REJECT',

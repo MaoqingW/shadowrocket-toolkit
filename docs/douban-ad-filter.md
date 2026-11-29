@@ -2,7 +2,7 @@
 
 ## 默认开屏模块
 
-`modules/douban-ad-filter.sgmodule` 独立于 `modules/my-rules.sgmodule`。模块启用八条精确第三方广告 SDK 域名规则，以及豆瓣开屏和自营广告素材处理；不包含 `open.e.kuaishou.com`、`erebor.douban.com` 或 `frodo.douban.com` 的规则。
+`modules/douban-ad-filter.sgmodule` 独立于 `modules/my-rules.sgmodule`。模块启用九条精确第三方广告 SDK 域名规则，以及豆瓣开屏和自营广告素材处理；不包含 `open.e.kuaishou.com`、`erebor.douban.com` 或 `frodo.douban.com` 的规则。
 
 第三方 `DOMAIN,REJECT` 规则不需要 MITM，但会对所有 App 生效。图片路径规则仅匹配 `img2`、`img3.doubanio.com/view/dale-online/dale_ad/public/`，需要对这两个图片主机启用 MITM；广告图请求会被拒绝，卡片可能留白，证书校验也可能影响正常图片加载。
 
@@ -18,23 +18,24 @@
 
 重启豆瓣后检查脚本是否命中，并观察冷启动开屏、首页、搜索、影视、小组、登录、图片及视频加载。核对两个开屏响应是否仍为有效 JSON、图片规则是否误伤正常素材、第三方域名是否造成 SDK 重试或加载等待。停用模块即可快速回退。真机效果和 Shadowrocket 对规则、响应上限及 MITM 的处理仍未验证。
 
-## Rexxar 信息流实验模块
+## 2026-11-29 12:40 HAR：信息流广告链路
 
-`modules/douban-rexxar-ad-experimental.sgmodule` 是独立、默认不启用的实验模块，不修改上面的稳定开屏模块。它只匹配 `asset.doubanio.com/cuphead/rexxar-core/subject/` 下动态哈希的 `subject-*.html` 与 `recommendation-*.html`，并只对 `asset.doubanio.com` 开启 MITM；严禁把 `frodo.douban.com` 加入 MITM。需要回退时，在 Shadowrocket 中停用或移除该实验模块即可。
+本次 `amonsul.douban.com/` 请求体是 Base64 编码的 multipart，内部包含 `ziplog.txt.gz`；解码、提取并 gzip 解压后得到 94 条 App 事件。日志记录了搜索成功、进入影视条目、`subject_module_explore`，并在同一影视综合信息流记录 `subject_feed_exposed`：`dale_app_tv_suggest` 出现在列表位置 2，`dale_app_tv_suggest_cycle` 出现在位置 7。两条曝光分别与 `erebor.douban.com/count/` 的相同 unit、广告 ID 和 impression 记录匹配；HAR 广告曝光参数为 `rexxar=0`。对应的 `erebor` `slot_index` 分别为 3 和 4，与客户端列表 `pos` 不同，不能把两个字段当成同一套位置编号。`subject_suggest` 的 `/stock/` 探测观察到 location 2、重复查询 location 2，以及 location 8；响应均为 `null`，不足以还原固定插入频率或循环策略。这比静态 Rexxar bundle 更直接地指向原生信息流，但不揭示数据如何进入原生列表。
 
-2026-11-29 的 11:41 HAR 解码结果显示，这两个 HTML 包都有 `case "ad"` 渲染分支；命中后创建的广告组件会从 item 的 `data.type`、`data.unit` 发起 `/api/v2/{type}/ad?unit=...` 请求，成功响应会渲染广告图、广告标记及点击跟踪；没有图片数据时组件返回 `null`。本实验在渲染分发处将唯一的 `ad` 分支改为 `return null`，并检查 `show_ad_mark`、`click_track_urls`、`unknown suggestItem`、`is_douban_ad_link:1` 四个稳定代码特征。修改前要求命中一个且仅一个分支；URL、代码特征或分支数量不符时原样放行。文件名哈希仅用于匹配文件族，不绑定 HAR 中的固定哈希。`suggest-cfd189748c.html` 暂未发现明确的 `ad` 分支，因此没有纳入匹配范围。
+`erebor /stock/` 请求携带 `stock_category=subject_suggest` 和 `stock_location`，响应为 `null`；`/count/` 的曝光及视频播放事件响应也为 `null`，`/redirect/` 只返回 `ok`。它们是库存探测/统计/跳转链路，不是广告卡片内容接口。请求上的 `disable_third=false` 是客户端随上报发出的参数，并非服务端下发的广告开关。日志中唯一 `ads_dismiss` 发生在开屏阶段，与同一开屏广告的 `ads_launch_success` 相邻；没有观察到能明确关联到这两张信息流卡片的反馈事件。不能据此判断“不感兴趣”是本地处理还是走了未解密的业务请求。
 
-这里不能在列表数据进入客户端时过滤：列表 API 位于无法解密的 `frodo.douban.com`。跳过渲染分支可避免创建广告组件及其素材请求，`null` 不会产生广告组件自身的 DOM，也不改写列表数组或分页游标；服务端广告条目仍计入本页数据，父级列表容器是否保留空隙需真机确认。哈希族文件如果后续改变结构，脚本会因特征或分支数量不匹配而放行；如果同一静态包出现多个相同分发分支，也会放行。该修改尚未证明截图中的搜索/影视广告卡片一定由这两个 Rexxar 页面生成，搜索原生页面、其他 bundle 或服务端组件仍可能显示广告。
+日志记录了搜索流程附近的 `gdt_ad_loaded`、`sdk_ad_render`（`gdtSDK`、`pangolinSDK`），并在 subject 信息流曝光附近出现穿山甲 SDK 加载事件；这些能确认 SDK 初始化/加载/渲染路径存在，但 SDK 内部广告 ID 与两条豆瓣 unit 的广告 ID 不同，不能据此认定它们就是目标卡片。滚动后日志记录多个 `subject_feed_exposed` 位置，但没有可确认的分页请求/响应事件；分页数据仍无法从 `frodo` 解密内容中复核。HAR 的请求 URL 与请求体中也没有可关联到信息流“不感兴趣”操作的独立反馈请求。
 
-脚本只记录 family、必需特征命中数、分支匹配数和 patched/pass-through 结果，不输出 HTML、URL、广告 ID 或用户数据。实验模块对 HTML 响应执行 MITM，可能影响同域其他资源；且 5 MB 响应体上限、真机 Shadowrocket 的脚本执行与 HTML 重新编码都需要验证。
+可解密的 `api.douban.com/v2/app_ads/splash_*` 只覆盖开屏，不是信息流广告配置。Rexxar `subject` HTML 的 `ad` 分支虽存在，但真机实验没有影响残留卡片，且此次曝光标记 `rexxar=0`；对应实验 Module、脚本和测试已删除。HAR 中 `frodo.douban.com` 仍只有 CONNECT，无法读取信息流响应。当前没有找到可在不解密 `frodo` 的情况下将列表广告项改为空的可靠接口或设置。投放开关、插入频率和降级来源可能由原生组件、本地配置或 `frodo` 响应控制；现有证据无法区分。
 
-### HAR 中待评估的网易与腾讯广告素材域名
+### 第三方广告链路与规则取舍
 
-11:41 HAR 中发现 `iadmusicmat.music.126.net`、`iadmat.nosdn.127.net`（网易广告素材候选）及 `pgdt.ugdtimg.com`（腾讯广点通素材候选）；`adsmind.ugdtimg.com` 的广告视频请求已由稳定豆瓣模块按精确域名拒绝。检查 `modules/my-rules.sgmodule` 后，以上主机均未被全局规则覆盖；`my-rules` 没有对 `163.com`、`126.net`、`ugdtimg.com` 或 `gdt.qq.com` 的宽泛规则。当前不新增全局拒绝：HAR 来自整台手机，部分共享 CDN 请求无法单独确认发起 App，域名级规则也会影响其他 App。`iad.g.163.com` 的 win/impress 更偏向广告统计，不是素材主机；`v.gdt.qq.com` 在 HAR 中只有 CONNECT，证据不足，不据此拦截。
+- 新增的 `api-access.pangolin-sdk-toutiao-b.com` 有 4 次 `/api/ad/union/sdk/get_ads/`：前两次是 HTTP 200 的不透明二进制 SDK 响应，后两次虽然 HTTP 200，JSON 业务码是 `20001`、reason 为 `210`；响应说明其与近期屏蔽策略调整有关，不能把它解释成“无广告”或目标卡片内容。App 日志记录穿山甲 SDK 加载成功，但 SDK 广告 ID 与两条豆瓣 `subject_feed_exposed` 广告 ID 不同，不能证明这些请求分发了目标卡片。该 host 是明确的广告获取端点，已加入豆瓣 Module 的精确 `DOMAIN,REJECT` 规则；它无需 MITM，但规则对所有 App 生效。
+- `mi.gdt.qq.com/gdt_mview.fcg` 返回可读的 GDT 广告数据，App 日志记录 `gdt_ad_loaded` 与 `sdk_ad_render`。此分发主机已在现有 Module 中拒绝；目前不能把其中的 SDK 展示事件与影视综合信息流的两个 Douban unit 直接等同。HAR 也有 `dg.k.jd.com` SDK 配置及 JD 广告 SDK 请求，但设备级抓包和 App 内日志均不足以将它们归因到豆瓣或这两条卡片。
+- `www.pangolin-dsp-toutiao.com` 的 `/win`、`/show`、`/event`、`/click` 均返回成功但空数据，是投放回调/统计，不负责返回卡片；不新增拦截。`iad.g.163.com` 的 `/win`、`/impress` 也是统计回调，不新增规则。
+- 两个网易素材主机 `iadmusicmat.music.126.net`、`iadmat.nosdn.127.net` 在首条广告曝光前后加载素材，时间上高度相关，但没有共享广告 ID 可证明它们就是该卡片素材。它们未被项目全局规则覆盖。因拦截素材最多隐藏图片，可能留下标题、视频控件及占位，暂不加入规则。
+- `pgdt.ugdtimg.com` 有腾讯素材请求，未被全局规则覆盖；不能仅凭同一抓包确认它属于豆瓣信息流，且只拦素材无法移除容器，因此不新增。`api-access.pangolin-sdk-toutiao-b.com` 是本次唯一新增的高置信获取域名；全局规则 `modules/my-rules.sgmodule` 不重复包含这些规则。
+- 覆盖核对：本次列出的六个域名此前都未被 `modules/my-rules.sgmodule` 覆盖；`api-access.pangolin-sdk-toutiao-b.com` 现只新增在豆瓣 Module。`www.pangolin-dsp-toutiao.com`、`iad.g.163.com`、两个网易素材 host 和 `pgdt.ugdtimg.com` 仍不拦截。已在豆瓣 Module 的 `mi.gdt.qq.com`、原有两个 Pangolin SDK host 没有重复添加。
+- `img9.doubanio.com` 有 1 条 `/view/dale-online/dale_ad/public/` 素材请求，也承载多条正常头像、帖子图、影人图和海报请求。本次不把它加入 MITM：即使精确拒绝广告路径，也需要解密整个共享主机，而且只会屏蔽素材，不会移除卡片。
 
-### Rexxar 实验验证步骤
-
-1. 保持稳定模块原样，单独导入并启用 `douban-rexxar-ad-experimental.sgmodule`；确认 MITM 主机列表只新增 `asset.doubanio.com`。
-2. 在 Shadowrocket 脚本日志中确认目标请求记录 `matches=1 result=patched`；特征变化时应为 `pass-through`。不要为了让脚本命中而添加 `frodo.douban.com` MITM。
-3. 冷启动豆瓣并分别打开影视综合讨论、搜索结果；确认普通帖子、分页、图片、视频、登录及其他页面正常，再观察广告卡片是否消失、是否留白、加载等待是否变化。将页面现象与相邻 Rexxar 静态包请求对应，不能仅凭广告出现/消失断言来源。
-4. 停用实验模块做对照；若页面报错、正常内容受影响或证书连接异常，立即停用/移除实验模块并清理 `asset.doubanio.com` 的 MITM 增补。
+`frodo.douban.com` 禁止加入 MITM；也不为追踪 `/count/`、`/stock/` 或 `erebor` 证书错误而新增 MITM。当前没有证据支持编写信息流响应脚本。真机复测时重点观察搜索与影视详情广告是否受穿山甲 `-b.com` 新规则影响、卡片及留白变化、正常搜索和影视内容是否正常；同时记录“不感兴趣”后的新请求，并确认其是否到达可解密 host。若无效果，保留稳定开屏能力并回退新增域名规则即可。

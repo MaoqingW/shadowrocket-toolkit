@@ -5,6 +5,8 @@
 # Third-party ad SDKs / 抓包确认的广告 SDK 域名；DOMAIN 规则对所有 App 生效。
 DOMAIN,api-access.pangolin-sdk-toutiao.com,REJECT
 DOMAIN,api-access.pangolin-sdk-toutiao1.com,REJECT
+# HAR confirmed the SDK ad-fetch endpoint; the hostname rule also affects other apps.
+DOMAIN,api-access.pangolin-sdk-toutiao-b.com,REJECT
 DOMAIN,dsp-x.jd.com,REJECT
 DOMAIN,mi.gdt.qq.com,REJECT
 DOMAIN,sdk.e.qq.com,REJECT
