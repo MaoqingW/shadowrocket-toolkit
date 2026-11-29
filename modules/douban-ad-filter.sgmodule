@@ -1,5 +1,20 @@
 #!name=豆瓣 App 开屏广告过滤
-#!desc=仅处理豆瓣开屏 show 与 preload 响应；结构不符时原样放行。
+#!desc=过滤开屏广告、已确认的第三方广告域名及豆瓣广告图片路径。
+
+[Rule]
+# Third-party ad SDKs / 抓包确认的广告 SDK 域名；DOMAIN 规则对所有 App 生效。
+DOMAIN,api-access.pangolin-sdk-toutiao.com,REJECT
+DOMAIN,api-access.pangolin-sdk-toutiao1.com,REJECT
+DOMAIN,dsp-x.jd.com,REJECT
+DOMAIN,mi.gdt.qq.com,REJECT
+DOMAIN,sdk.e.qq.com,REJECT
+DOMAIN,im-x.jd.com,REJECT
+DOMAIN,adsmind.ugdtimg.com,REJECT
+DOMAIN,p66-ad.adkwai.com,REJECT
+
+[URL Rewrite]
+# Douban-owned ad images / 豆瓣广告素材路径；需要下方精确主机 MITM。
+^https://img[23]\.doubanio\.com/view/dale-online/dale_ad/public/ - reject
 
 [Script]
 # Douban / 豆瓣：仅清理已抓包确认的开屏广告数据。
@@ -7,4 +22,4 @@ douban-splash-show = type=http-response,pattern=^https://api\.douban\.com/v2/app
 douban-splash-preload = type=http-response,pattern=^https://api\.douban\.com/v2/app_ads/splash_preload(?:\?|$),requires-body=1,max-size=1048576,script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/douban/splash.js
 
 [MITM]
-hostname = %APPEND% api.douban.com
+hostname = %APPEND% api.douban.com, img2.doubanio.com, img3.doubanio.com

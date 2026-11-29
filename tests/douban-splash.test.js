@@ -83,11 +83,42 @@ test.each([
   expect(execute(body, url)).toEqual({})
 })
 
-test('模块只解密 api.douban.com 并绑定 show 与 preload，不触及 frodo', () => {
+test('模块启用指定第三方域名与精准图片路径规则，不扩大到共享域名', () => {
   expect(validateModule(module)).toEqual([])
-  expect(module).toContain('hostname = %APPEND% api.douban.com')
+  expect(module).toContain(
+    'hostname = %APPEND% api.douban.com, img2.doubanio.com, img3.doubanio.com',
+  )
   expect(module).not.toMatch(/frodo\.douban\.com/i)
-  expect(module).not.toMatch(/DOMAIN(?:-SUFFIX)?\s*,/i)
+  const domainRules = [
+    'DOMAIN,api-access.pangolin-sdk-toutiao.com,REJECT',
+    'DOMAIN,api-access.pangolin-sdk-toutiao1.com,REJECT',
+    'DOMAIN,dsp-x.jd.com,REJECT',
+    'DOMAIN,mi.gdt.qq.com,REJECT',
+    'DOMAIN,sdk.e.qq.com,REJECT',
+    'DOMAIN,im-x.jd.com,REJECT',
+    'DOMAIN,adsmind.ugdtimg.com,REJECT',
+    'DOMAIN,p66-ad.adkwai.com,REJECT',
+  ]
+  for (const rule of domainRules) expect(module).toContain(rule)
+  expect(module).not.toContain('open.e.kuaishou.com')
+  expect(module).not.toContain('erebor.douban.com')
+
+  const imagePattern = new RegExp(
+    module.match(/^(\^https:\/\/img\[23\].+?) - reject$/m)[1],
+  )
+  for (const host of ['img2.doubanio.com', 'img3.doubanio.com'])
+    expect(
+      imagePattern.test(
+        `https://${host}/view/dale-online/dale_ad/public/sample.jpg`,
+      ),
+    ).toBe(true)
+  for (const url of [
+    'https://img4.doubanio.com/view/dale-online/dale_ad/public/sample.jpg',
+    'https://img2.doubanio.com/view/group_topic/l/public/sample.jpg',
+    'https://img2.doubanio.com.evil/view/dale-online/dale_ad/public/sample.jpg',
+  ])
+    expect(imagePattern.test(url)).toBe(false)
+
   expect(module.match(/script-path=https:\/\/[^\s]+/g)).toEqual([
     'script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/douban/splash.js',
     'script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/douban/splash.js',
@@ -112,17 +143,4 @@ test('模块只解密 api.douban.com 并绑定 show 与 preload，不触及 frod
   expect(
     patterns[1].test('https://api.douban.com/v2/app_ads/splash_statistics'),
   ).toBe(false)
-})
-
-test('后续候选规则集中在独立文件且均保持注释关闭', () => {
-  const experimental = readFileSync(
-    new URL('../modules/douban-ad-experimental.sgmodule', import.meta.url),
-    'utf8',
-  )
-  expect(validateModule(experimental)).toEqual([])
-  expect(experimental).not.toMatch(
-    /^\s*\[(?:Rule|URL Rewrite|Script|MITM)\]\s*$/m,
-  )
-  expect(experimental).not.toMatch(/^\s*(?:DOMAIN|DOMAIN-SUFFIX|https:\/\/)/m)
-  expect(experimental).not.toMatch(/frodo\.douban\.com/i)
 })
