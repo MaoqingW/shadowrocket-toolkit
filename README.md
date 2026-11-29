@@ -30,6 +30,8 @@ ABP 转换器只发布语义明确的纯域名阻断规则；输出位于 `dist/
 
 豆瓣 App 开屏响应、已确认的第三方广告域名及豆瓣广告图片路径过滤见[独立模块](modules/douban-ad-filter.sgmodule)。信息流卡片的广告分发仍受 `frodo.douban.com` HTTPS 解密限制，HAR 分析、规则覆盖和真机步骤见[豆瓣去广告说明](docs/douban-ad-filter.md)。原 EasyList China 域名实验见[测试模块](modules/douban-easylistchina-test.sgmodule)。
 
+百度地图的开屏、附近信息流广告卡片及个人中心活动 Banner 过滤见[独立模块](modules/baidu-map-ad-filter.sgmodule)，HAR 证据、处理范围和真机验证事项见[百度地图去广告说明](docs/baidu-map-ad-filter.md)。
+
 - `modules/` 保存可独立安装的模块。
 - `scripts/zhihu/` 和 `fixtures/zhihu/` 保存知乎响应脚本与脱敏样本；`example/` 子目录保存独立模拟示例。
 - `tests/` 和 `tools/` 保存测试与静态验证工具。

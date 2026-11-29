@@ -1,0 +1,20 @@
+#!name=百度地图 App 去广告
+#!desc=过滤已确认的百度开屏、附近信息流广告卡片及部分第三方广告获取请求。
+
+[Rule]
+# Dedicated ad acquisition / bidding hosts; DOMAIN rules apply to all apps.
+DOMAIN,sdk.adx.adwangmai.com,REJECT
+DOMAIN,sdk.1rtb.net,REJECT
+DOMAIN,adx-micro.statisticslinks.com,REJECT
+
+[Script]
+# Baidu AFD/ecom splash ads and the explicit NAD splash-query switch.
+baidu-map-splash = type=http-response,pattern=^https://afd\.baidu\.com/afd/entry(?:\?|$),requires-body=1,max-size=1048576,script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/baidu-map/splash.js
+baidu-map-ecom-splash = type=http-response,pattern=^https://ecom\.map\.baidu\.com/ad-ops/afd/entry(?:\?|$),requires-body=1,max-size=1048576,script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/baidu-map/splash.js
+baidu-map-platform-config = type=http-response,pattern=^https://afdconf\.baidu\.com/afd/platform(?:\?|$),requires-body=1,max-size=1048576,script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/baidu-map/splash.js
+# Separate script entries can be disabled independently in Shadowrocket.
+baidu-map-home-banner = type=http-response,pattern=^https://newclient\.map\.baidu\.com/client/phpui2/\?,requires-body=1,max-size=1048576,script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/baidu-map/home.js
+baidu-map-nearby-feed = type=http-response,pattern=^https://newclient\.map\.baidu\.com/feed/govui/rich_content(?:\?|$),requires-body=1,max-size=1048576,script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/baidu-map/home.js
+
+[MITM]
+hostname = %APPEND% afd.baidu.com, ecom.map.baidu.com, afdconf.baidu.com, newclient.map.baidu.com
