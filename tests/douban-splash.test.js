@@ -89,8 +89,8 @@ test('模块只解密 api.douban.com 并绑定 show 与 preload，不触及 frod
   expect(module).not.toMatch(/frodo\.douban\.com/i)
   expect(module).not.toMatch(/DOMAIN(?:-SUFFIX)?\s*,/i)
   expect(module.match(/script-path=https:\/\/[^\s]+/g)).toEqual([
-    'script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/codex/douban-ad-filter/scripts/douban/splash.js',
-    'script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/codex/douban-ad-filter/scripts/douban/splash.js',
+    'script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/douban/splash.js',
+    'script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/douban/splash.js',
   ])
   const patterns = module
     .split(/\r?\n/)

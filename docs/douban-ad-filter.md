@@ -20,6 +20,6 @@
 
 ## iPhone 验证与回滚
 
-先在 Shadowrocket 里单独导入并启用 `douban-ad-filter.sgmodule`，不要同时打开实验文件中的候选规则。模块使用同一功能分支的 Raw 脚本地址；切换到其他分支或正式发布后，需同步更新 `script-path`，确保模块和脚本来自同一版本。
+先在 Shadowrocket 里单独导入并启用 `douban-ad-filter.sgmodule`，不要同时打开实验文件中的候选规则。模块和脚本均从 `main` 分支的 Raw 地址加载；后续如更换发布分支，需同步更新 `script-path`。
 
 重启豆瓣后检查脚本是否命中，并分别观察冷启动开屏、首页、搜索、影视、小组、登录、图片及视频加载。核对 `splash_show` 与 `splash_preload` 是否仍返回正常 JSON、是否有空白开屏或加载等待。停用模块即可快速回退；之后按实验文件逐条验证候选规则。真机效果和 Shadowrocket 对本地脚本路径、响应上限及 MITM 的处理仍未验证。
