@@ -1,0 +1,10 @@
+#!name=豆瓣 App 开屏广告过滤
+#!desc=仅处理豆瓣开屏 show 与 preload 响应；结构不符时原样放行。
+
+[Script]
+# Douban / 豆瓣：仅清理已抓包确认的开屏广告数据。
+douban-splash-show = type=http-response,pattern=^https://api\.douban\.com/v2/app_ads/splash_show(?:\?|$),requires-body=1,max-size=1048576,script-path=../scripts/douban/splash.js
+douban-splash-preload = type=http-response,pattern=^https://api\.douban\.com/v2/app_ads/splash_preload(?:\?|$),requires-body=1,max-size=1048576,script-path=../scripts/douban/splash.js
+
+[MITM]
+hostname = %APPEND% api.douban.com

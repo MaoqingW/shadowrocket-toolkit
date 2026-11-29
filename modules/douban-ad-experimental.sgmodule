@@ -1,0 +1,30 @@
+#!name=豆瓣 App 去广告实验规则（默认关闭）
+#!desc=候选规则均注释关闭；按条验证，不要直接全量启用。
+
+# 本文件不包含生效规则。取消注释前，请先确认设备级副作用和 MITM 要求。
+
+# Third-party ad SDK candidates / 第三方广告候选
+# 这些域名来自整台手机的 HAR，无法确认全部由豆瓣发起；DOMAIN 规则会影响其他 App。
+# [Rule]
+# DOMAIN,api-access.pangolin-sdk-toutiao.com,REJECT
+# DOMAIN,api-access.pangolin-sdk-toutiao1.com,REJECT
+# DOMAIN,dsp-x.jd.com,REJECT
+# DOMAIN,mi.gdt.qq.com,REJECT
+# DOMAIN,sdk.e.qq.com,REJECT
+# DOMAIN,im-x.jd.com,REJECT
+# DOMAIN,adsmind.ugdtimg.com,REJECT
+# DOMAIN,p66-ad.adkwai.com,REJECT
+# DOMAIN,open.e.kuaishou.com,REJECT
+
+# Douban-owned ad images / 豆瓣自营广告素材：需要精确 MITM 才能按 HTTPS 路径匹配。
+# 仅覆盖抓包确认的 img2、img3；可能造成广告卡片留白。
+# [URL Rewrite]
+# ^https://img[23]\.doubanio\.com/view/dale-online/dale_ad/public/ - reject
+# [MITM]
+# hostname = %APPEND% img2.doubanio.com, img3.doubanio.com
+
+# Douban ad tracking / 豆瓣广告统计与竞价：需 MITM；拦截不等于移除卡片。
+# [URL Rewrite]
+# ^https://erebor\.douban\.com/(?:count|stock|win)/ - reject
+# [MITM]
+# hostname = %APPEND% erebor.douban.com
