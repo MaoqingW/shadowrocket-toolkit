@@ -1,0 +1,6 @@
+#!name=微信视频号广告素材过滤
+#!desc=仅拒绝确认包含 fad=1 的视频号广告素材请求。
+
+[URL Rewrite]
+# HAR confirmed: exact ad media host/path and fad=1 parameter only.
+^http://finderad\.video\.qq\.com/251/20302/stodownload\?(?:[^&]*&)*fad=1(?:&|$) - reject
