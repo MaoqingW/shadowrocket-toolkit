@@ -1,0 +1,14 @@
+#!name=哔哩哔哩去广告
+#!desc=定点处理开屏接口和首页推荐中的明确广告卡片；其他 B 站业务保持原样。
+
+# 开屏空响应样本来自 BiliSR v0.3.1（MIT），详细来源和许可见 docs/bilibili-ad-filter.md。
+[Map Local]
+^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/list(?:\?[^#]*)?$ data-type=base64 data="eyJjb2RlIjowLCJtZXNzYWdlIjoiT0siLCJ0dGwiOjEsImRhdGEiOnsibWF4X3RpbWUiOjAsIm1pbl9pbnRlcnZhbCI6MCwicHVsbF9pbnRlcnZhbCI6NjAsImtlZXBfaWRzIjpbXSwic2hvdyI6W10sImxpc3QiOlt7fV0sInNwbGFzaF9yZXF1ZXN0X2lkIjoiIn19" status-code=200 header="Content-Type:application/json; charset=utf-8|Content-Length:150|Cache-Control:no-store"
+^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/(show|brand\/list|event\/list2)(?:\?[^#]*)?$ data-type=base64 data="eyJjb2RlIjowLCJtZXNzYWdlIjoiT0siLCJ0dGwiOjEsImRhdGEiOnsic2hvdyI6W10sImV2ZW50X2xpc3QiOltdLCJwcmVsb2FkIjpbXX19" status-code=200 header="Content-Type:application/json; charset=utf-8|Content-Length:81|Cache-Control:no-store"
+
+[Script]
+bilibili-home-feed = type=http-response,pattern=^https://app\.bilibili\.com/x/v2/feed/index(?:\?[^#]*)?$,requires-body=1,max-size=4194304,engine=webview,script-path=../scripts/bilibili/feed.js
+
+[MITM]
+hostname = %APPEND% app.bilibili.com
+h2 = true

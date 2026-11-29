@@ -6,7 +6,7 @@ const moduleFile = fileURLToPath(
   new URL('../modules/my-rules.sgmodule', import.meta.url),
 )
 const repoRoot = realpathSync(fileURLToPath(new URL('..', import.meta.url)))
-const sections = new Set(['Rule', 'URL Rewrite', 'Script', 'MITM'])
+const sections = new Set(['Rule', 'URL Rewrite', 'Script', 'Map Local', 'MITM'])
 const hostname =
   /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/i
 const sensitive = [
@@ -126,7 +126,37 @@ export function validateModule(source, file = moduleFile) {
         }
         break
       }
+      case 'Map Local': {
+        const [, pattern, mapping] = line.match(/^(\S+)\s+(.+)$/) ?? []
+        const [, type] =
+          mapping?.match(/(?:^|\s)data-type=(text|base64)(?:\s|$)/) ?? []
+        const [, data] = mapping?.match(/(?:^|\s)data="([^"]*)"(?:\s|$)/) ?? []
+        const [, status] =
+          mapping?.match(/(?:^|\s)status-code=(\d{3})(?:\s|$)/) ?? []
+        const [, headers] =
+          mapping?.match(/(?:^|\s)header="([^"]*)"(?:\s|$)/) ?? []
+        if (!pattern || !type || data === undefined || !status) {
+          report('Map Local 缺少有效的 URL 模式、数据类型、数据或状态码')
+          break
+        }
+        try {
+          new RegExp(pattern)
+        } catch {
+          report('Map Local URL 模式不是有效正则表达式')
+        }
+        if (
+          type === 'base64' &&
+          !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
+            data,
+          )
+        )
+          report('Map Local Base64 数据无效')
+        if (headers === undefined) report('Map Local 缺少响应头')
+        record(`pattern:${pattern}`, `${type}:${data}:${status}:${headers}`)
+        break
+      }
       case 'MITM': {
+        if (/^h2\s*=\s*(?:true|false)$/i.test(line)) break
         const [, hosts] = line.match(/^hostname\s*=\s*%APPEND%\s+(.+)$/) ?? []
         if (!hosts) {
           report('MITM 仅允许 hostname = %APPEND% 追加主机名')

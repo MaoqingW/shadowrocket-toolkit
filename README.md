@@ -38,6 +38,8 @@ ABP 转换器只发布语义明确的纯域名阻断规则；输出位于 `dist/
 
 微信模块仅按 `finderad.video.qq.com` 的精确视频路径和 `fad=1` 参数拒绝广告素材，MMTLS 与其他微信流量保持不变，详见[微信最小化广告过滤说明](docs/wechat-ad-filter.md)。
 
+哔哩哔哩模块基于 Shadowrocket 社区方案，精确处理开屏接口及首页推荐广告卡；HAR 未捕获这些分发接口，真机效果仍待验证，详见[哔哩哔哩去广告说明](docs/bilibili-ad-filter.md)。
+
 - `modules/` 保存可独立安装的模块。
 - `scripts/zhihu/` 和 `fixtures/zhihu/` 保存知乎响应脚本与脱敏样本；`example/` 子目录保存独立模拟示例。
 - `tests/` 和 `tools/` 保存测试与静态验证工具。
