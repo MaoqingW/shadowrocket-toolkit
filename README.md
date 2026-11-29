@@ -32,6 +32,8 @@ ABP 转换器只发布语义明确的纯域名阻断规则；输出位于 `dist/
 
 百度地图的开屏、附近信息流广告卡片及个人中心活动 Banner 过滤见[独立模块](modules/baidu-map-ad-filter.sgmodule)，HAR 证据、处理范围和真机验证事项见[百度地图去广告说明](docs/baidu-map-ad-filter.md)。
 
+养基宝仅改写广告配置接口中的开屏和发现页开关，配置分析与真机检查步骤见[养基宝去广告说明](docs/yangjibao-ad-filter.md)。
+
 - `modules/` 保存可独立安装的模块。
 - `scripts/zhihu/` 和 `fixtures/zhihu/` 保存知乎响应脚本与脱敏样本；`example/` 子目录保存独立模拟示例。
 - `tests/` 和 `tools/` 保存测试与静态验证工具。

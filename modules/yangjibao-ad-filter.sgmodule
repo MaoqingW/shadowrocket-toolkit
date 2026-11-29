@@ -1,0 +1,8 @@
+#!name=养基宝 App 去广告
+#!desc=关闭广告配置接口中的开屏广告和发现页广告开关。
+
+[Script]
+yangjibao-ad-config = type=http-response,pattern=^https://app-api\.yangjibao\.com/content/v1/ad/config(?:\?|$),requires-body=1,max-size=1048576,script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/yangjibao/ad-config.js
+
+[MITM]
+hostname = %APPEND% app-api.yangjibao.com
