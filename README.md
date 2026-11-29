@@ -28,7 +28,7 @@ ABP 转换器只发布语义明确的纯域名阻断规则；输出位于 `dist/
 
 网易云音乐「领福利」入口和默认选中配置改写已接入主模块，手机效果待验证。支持二进制 EAPI 解密与重新加密，构建、导入与回滚见[测试说明](docs/netease-home-filter.md)。本地改动尚未推送时，远程脚本地址不会更新。
 
-豆瓣 App 开屏响应、广告图片路径及第三方广告域名过滤见[独立模块](modules/douban-ad-filter.sgmodule)和[实施与真机验证说明](docs/douban-ad-filter.md)。原 EasyList China 域名实验见[测试模块](modules/douban-easylistchina-test.sgmodule)。
+豆瓣 App 开屏响应、广告图片路径及第三方广告域名过滤见[独立模块](modules/douban-ad-filter.sgmodule)；Rexxar 信息流组件隐藏仍属需真机验证的[独立实验模块](modules/douban-rexxar-ad-experimental.sgmodule)。实施依据、HAR 限制及真机步骤见[豆瓣去广告说明](docs/douban-ad-filter.md)。原 EasyList China 域名实验见[测试模块](modules/douban-easylistchina-test.sgmodule)。
 
 - `modules/` 保存可独立安装的模块。
 - `scripts/zhihu/` 和 `fixtures/zhihu/` 保存知乎响应脚本与脱敏样本；`example/` 子目录保存独立模拟示例。

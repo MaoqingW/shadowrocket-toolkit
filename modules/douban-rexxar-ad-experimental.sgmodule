@@ -1,0 +1,9 @@
+#!name=豆瓣 Rexxar 信息流去广告实验
+#!desc=实验性跳过 Rexxar subject/recommendation 页面中的广告组件；需解密 asset.doubanio.com，仅供真机验证。
+
+[Script]
+# Experimental / 实验性：只匹配 Rexxar subject 与 recommendation 静态包，版本哈希动态匹配。
+douban-rexxar-ad = type=http-response,pattern=^https://asset\.doubanio\.com/cuphead/rexxar-core/subject/(?:subject|recommendation)-[a-f0-9]+\.html(?:\?|$),requires-body=1,max-size=5000000,script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/douban/rexxar-ad.js
+
+[MITM]
+hostname = %APPEND% asset.doubanio.com
