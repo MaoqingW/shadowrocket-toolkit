@@ -34,6 +34,8 @@ ABP 转换器只发布语义明确的纯域名阻断规则；输出位于 `dist/
 
 养基宝仅改写广告配置接口中的开屏和发现页开关，配置分析与真机检查步骤见[养基宝去广告说明](docs/yangjibao-ad-filter.md)。
 
+智行火车票模块只清空确认成功的 `tripAds` 响应 `seats`，配置及共享域名影响说明见[智行火车票去广告说明](docs/zhixing-ad-filter.md)。
+
 - `modules/` 保存可独立安装的模块。
 - `scripts/zhihu/` 和 `fixtures/zhihu/` 保存知乎响应脚本与脱敏样本；`example/` 子目录保存独立模拟示例。
 - `tests/` 和 `tools/` 保存测试与静态验证工具。
