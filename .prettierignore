@@ -1,3 +1,4 @@
 .cache/
 dist/abp/
 scripts/netease/home.js
+scripts/youtube/response.js

@@ -1,7 +1,13 @@
 import js from '@eslint/js'
 
 export default [
-  { ignores: ['coverage/', 'scripts/netease/home.js'] },
+  {
+    ignores: [
+      'coverage/',
+      'scripts/netease/home.js',
+      'scripts/youtube/response.js',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['scripts/**/*.js'],
@@ -15,7 +21,7 @@ export default [
     },
   },
   {
-    files: ['src/netease/**/*.js'],
+    files: ['src/netease/**/*.js', 'src/youtube/**/*.js'],
     languageOptions: {
       globals: {
         $request: 'readonly',

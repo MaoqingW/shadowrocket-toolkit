@@ -18,10 +18,13 @@
     "validate": "node tools/validate-module.js",
     "check": "npm run lint && npm test && npm run validate && npm run format:check",
     "build:netease": "node tools/build-netease.js",
-    "pretest": "npm run build:netease"
+    "pretest": "npm run build:netease && npm run build:youtube",
+    "build:youtube": "node tools/build-youtube.js",
+    "youtube:verify-har": "node tools/verify-youtube-har.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@protobuf-ts/runtime": "2.11.1",
     "crypto-js": "4.2.0",
     "esbuild": "0.27.0",
     "eslint": "^9.39.5",

@@ -40,6 +40,8 @@ ABP 转换器只发布语义明确的纯域名阻断规则；输出位于 `dist/
 
 哔哩哔哩模块基于 Shadowrocket 社区方案，精确处理开屏接口及首页推荐广告卡；HAR 未捕获这些分发接口，真机效果仍待验证，详见[哔哩哔哩去广告说明](docs/bilibili-ad-filter.md)。
 
+YouTube 模块通过真实 HAR 验证首页广告整卡过滤，保留未知字段和分页数据；传统 player/get_watch 广告配置已实现，当前仍为待真机验证版本。在 Shadowrocket「配置 → 模块 → +」导入 [YouTube Module Raw URL](https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/modules/youtube-ad-filter.sgmodule)，模块自动下载已打包脚本，手机无须安装额外依赖。远程地址须在相关文件推送至 `main` 后才会更新；安装、验证边界及回退方式见[YouTube 去广告说明](docs/youtube-ad-filter.md)。
+
 - `modules/` 保存可独立安装的模块。
 - `scripts/zhihu/` 和 `fixtures/zhihu/` 保存知乎响应脚本与脱敏样本；`example/` 子目录保存独立模拟示例。
 - `tests/` 和 `tools/` 保存测试与静态验证工具。

@@ -1,0 +1,10 @@
+#!name=YouTube 广告过滤
+#!desc=过滤已验证的首页广告卡片及传统播放器广告配置；播放器与 iOS 真机效果待验证。
+
+# 真实 HAR 验证范围、社区来源及限制：docs/youtube-ad-filter.md。
+[Script]
+youtube-ad-response = type=http-response,pattern=^https://youtubei\.googleapis\.com/youtubei/v1/(browse|player|get_watch)(?:\?[^#]*)?$,requires-body=1,binary-body-mode=1,max-size=4194304,timeout=10,engine=webview,script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/youtube/response.js
+
+[MITM]
+hostname = %APPEND% youtubei.googleapis.com
+h2 = true
