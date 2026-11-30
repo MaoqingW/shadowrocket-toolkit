@@ -1,0 +1,11 @@
+#!name=YouTube 中插广告配置实验
+#!desc=独立 opt-in 实验：仅剥离已确认广告配置，不模拟无广告状态；可能导致广告等待或播放异常，需真机验证。
+
+# 配合稳定 youtube-ad-filter.sgmodule 使用；稳定模块不匹配此路径。
+# 测试与回退：docs/youtube-ad-break.md。未确认字段5和响应控制信息语义。
+[Script]
+youtube-ad-break-experiment = type=http-response,pattern=^https://youtubei\.googleapis\.com/youtubei/v1/player/ad_break(?:\?[^#]*)?$,requires-body=1,binary-body-mode=1,max-size=4194304,timeout=10,engine=webview,argument=adBreakExperiment=strip-config,script-path=https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/youtube/response.js?v=ad-break-20261130-1
+
+[MITM]
+hostname = %APPEND% youtubei.googleapis.com
+h2 = true

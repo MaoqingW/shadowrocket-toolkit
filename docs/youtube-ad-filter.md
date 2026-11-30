@@ -1,6 +1,6 @@
 # YouTube iOS 广告过滤
 
-核查日期：2026-11-30。当前交付是**首页广告离线验证通过、支持 GitHub Raw 远程安装的待真机验证模块**，尚未在 iPhone 上验证。传统播放器广告配置已实现，不能据此承诺前贴片或中插广告消失。
+核查日期：2026-11-30。第一阶段首页过滤已收到用户 iPhone 真机成功反馈，支持 GitHub Raw 安装；传统播放器广告配置已实现，但视频中插仍有广告，前贴片效果未确认。新版 ad_break 的四份真实样本研究与独立实验见[中插协议报告](youtube-ad-break.md)；稳定模块范围保持不变。
 
 ## 参考方案与许可证
 
@@ -105,7 +105,7 @@ HAR 验证显式要求本次 7 份 browse 的覆盖，换用其他 HAR 时应调
 
 ## 播放广告、UMP 与尚未解决的范围
 
-本次没有 player/next/get_watch 响应。已确认 4 条成功 POST 的 UMP 大小为 1,131,553、320,835、370,915、980,944 字节；其中 370,915 字节一条与广告统计请求通过 cpn 匹配。广告与普通播放都用 googlevideo `/initplayback`，`oad=5500` 不能作为区分条件。
+第一阶段 HAR 没有 player/next/get_watch 响应。已确认 4 条成功 POST 的 UMP 大小为 1,131,553、320,835、370,915、980,944 字节；其中 370,915 字节一条与广告统计请求通过 cpn 匹配。广告与普通播放都用 googlevideo `/initplayback`，`oad=5500` 不能作为区分条件。
 
 传统配置处理限于社区 Player 根字段 `7=adPlacements`、`68=adSlots`，以及 get_watch 的 `1→2` 内嵌 Player；不改 playability、媒体地址、字幕、播放功能或 tracking，未加入未经当前定义证实的其他广告字段。只能说**代码和合成样本通过**，不保证本次实际视频走过这些接口，更不能保证前贴片/中插广告已去除。
 
@@ -117,7 +117,7 @@ HAR 验证显式要求本次 7 份 browse 的覆盖，换用其他 HAR 时应调
 - [Maasea #111](https://github.com/Maasea/sgmodule/issues/111)，2026-11-25：用户报告 Shadowrocket 适配模块在自动下一部时出错，停用 initplayback 请求改写后恢复；多文件回退后恢复的反馈未定位单一根因。这是风险证据，不能据此保证历史版本在本机有效。
 - [Maasea README](https://github.com/Maasea/sgmodule) 自身说明基于 Surge 测试，不能将其整体视作 Shadowrocket 官方兼容承诺。
 
-搜索、next 相关推荐、Shorts/reel 没有本次广告样本；社区虽有对应 schema/处理器，但不能验证当前版本覆盖及误删边界，暂不启用。不会默认移除 Shorts、直播、频道或创作者录制的植入推广。
+搜索、next 相关推荐、Shorts/reel 未启用过滤；第一阶段无对应样本，新专项 HAR 的 next 有关联广告展示信息，但尚未证明它是播放配置来源，不能直接扩大过滤。社区虽有对应 schema/处理器，当前版本覆盖及误删边界仍待验证。不会默认移除 Shorts、直播、频道或创作者录制的植入推广。
 
 ## 远程安装地址与发布检查
 

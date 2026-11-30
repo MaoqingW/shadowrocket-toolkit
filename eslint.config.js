@@ -17,6 +17,7 @@ export default [
         $request: 'readonly',
         $response: 'readonly',
         $done: 'readonly',
+        $argument: 'readonly',
       },
     },
   },
@@ -27,8 +28,13 @@ export default [
         $request: 'readonly',
         $response: 'readonly',
         $done: 'readonly',
+        $argument: 'readonly',
       },
     },
+  },
+  {
+    files: ['src/youtube/**/*.js'],
+    languageOptions: { globals: { console: 'readonly' } },
   },
   {
     files: ['tools/**/*.js'],

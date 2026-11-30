@@ -238,6 +238,108 @@ function watch(bytes, budget) {
   )
 }
 
+// Research-only configuration stripping. This deliberately does NOT synthesize
+// an official no-ad status, response context, continuation or session token.
+// Stable module does not match this endpoint; the supplement must opt in.
+function adBreakExperiment(bytes, budget, diagnostic) {
+  const root = fields(bytes, budget)
+  function single(list, no, wire) {
+    const matches = list.filter((field) => field.no === no)
+    if (matches.length !== 1 || matches[0].wire !== wire)
+      throw new Error('unexpected ad_break shape')
+    return matches[0]
+  }
+  const context = single(root, 1, 2)
+  const status = single(root, 5, 0)
+  const session = single(root, 8, 2)
+  const statusReader = new BinaryReader(
+    bytes.subarray(status.tagEnd, status.end),
+    decoder,
+  )
+  if (uint32(statusReader) !== 0) {
+    diagnostic.reason = 'status-not-zero'
+    return undefined
+  }
+  if (
+    !root.some((field) => field.no === 2) ||
+    !root.some((field) => field.no === 10)
+  ) {
+    diagnostic.reason = 'missing-ad-branches'
+    return undefined
+  }
+  const placement = single(root, 2, 2)
+  const slot = single(root, 10, 2)
+  // Validate only known envelopes, never reinterpret opaque unknown payloads.
+  fields(context.data, budget)
+  fields(session.data, budget)
+  const slotFields = fields(slot.data, budget)
+  const renderer = single(slotFields, 424701016, 2)
+  const adViewPath = [
+    2, 1, 500272857, 2, 500604390, 1, 500272857, 2, 61554017, 4, 1, 1,
+  ]
+  if (
+    !at(renderer.data, adViewPath, budget).some((url) =>
+      /^https:\/\/www\.youtube\.com\/pagead\/adview(?:\?|$)/.test(
+        ascii(url, 16384),
+      ),
+    )
+  ) {
+    diagnostic.reason = 'slot-not-recognized'
+    return undefined
+  }
+
+  const placementFields = fields(placement.data, budget)
+  const placementRenderer = single(placementFields, 84813246, 2)
+  const itemFields = fields(placementRenderer.data, budget)
+  const removed = []
+  for (const item of itemFields) {
+    if (item.no !== 2) continue
+    if (item.wire !== 2) throw new Error('unexpected placement item')
+    const content = fields(item.data, budget)
+    if (!content.some((field) => field.no === 61554017)) continue
+    if (content.length !== 1) throw new Error('ambiguous ad video renderer')
+    const video = single(content, 61554017, 2)
+    const videoFields = fields(video.data, budget)
+    single(videoFields, 14, 2)
+    const endpoints = at(video.data, [13, 106875026], budget)
+    if (endpoints.length !== 1) throw new Error('unexpected ad video endpoint')
+    fields(endpoints[0], budget)
+    removed.push(item.start)
+  }
+  if (!removed.length) {
+    diagnostic.reason = 'placement-not-recognized'
+    return undefined
+  }
+
+  const itemsOutput = rewrite(
+    placementRenderer.data,
+    (field) => (removed.includes(field.start) ? null : undefined),
+    budget,
+  )
+  const placementOutput = rewrite(
+    placement.data,
+    (field) => (field.no === 84813246 ? itemsOutput : undefined),
+    budget,
+  )
+  const slotOutput = rewrite(
+    slot.data,
+    (field) => (field.no === 424701016 ? null : undefined),
+    budget,
+  )
+  const output = rewrite(
+    bytes,
+    (field) => {
+      if (field.no === 2) return placementOutput
+      if (field.no === 10) return slotOutput.length ? slotOutput : null
+      return undefined
+    },
+    budget,
+  )
+  diagnostic.placementsRemoved = removed.length
+  diagnostic.slotsRemoved = 1
+  return output
+}
+
 function binary(body) {
   if (body instanceof Uint8Array) return body
   if (body instanceof ArrayBuffer) return new Uint8Array(body)
@@ -250,16 +352,51 @@ function binary(body) {
   return undefined
 }
 
+function logAdBreakDiagnostic(diagnostic) {
+  // Only fixed reasons, booleans and counts. Never URLs, arguments, headers,
+  // protobuf values, identifiers, exception text or captured response bytes.
+  try {
+    if (typeof console !== 'undefined' && typeof console.log === 'function')
+      console.log('[YTAdBreak] ' + JSON.stringify(diagnostic))
+  } catch {
+    // Diagnostic failures must never change a filtering/pass-through result.
+  }
+}
+
 function filterResponse() {
+  let diagnostic
   try {
     const match =
-      /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|player|get_watch)(?:\?[^#]*)?$/.exec(
+      /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|player|get_watch|player\/ad_break)(?:\?[^#]*)?$/.exec(
         $request.url,
       )
-    if (!match || $request.method !== 'POST') return {}
-    const response = $response
-    if (response.status !== undefined && Number(response.status) !== 200)
+    if (!match) return {}
+    if (match[1] === 'player/ad_break') {
+      diagnostic = {
+        hit: true,
+        parameterValid:
+          typeof $argument === 'string' &&
+          $argument === 'adBreakExperiment=strip-config',
+        beforeBytes: null,
+        afterBytes: null,
+        placementsRemoved: 0,
+        slotsRemoved: 0,
+        reason: 'unchanged',
+      }
+    }
+    if ($request.method !== 'POST') {
+      if (diagnostic) diagnostic.reason = 'method'
       return {}
+    }
+    if (diagnostic && !diagnostic.parameterValid) {
+      diagnostic.reason = 'argument-mismatch'
+      return {}
+    }
+    const response = $response
+    if (response.status !== undefined && Number(response.status) !== 200) {
+      if (diagnostic) diagnostic.reason = 'http-status'
+      return {}
+    }
     const headers = response.headers || {}
     const typeKey = Object.keys(headers).find(
       (key) => key.toLowerCase() === 'content-type',
@@ -267,17 +404,33 @@ function filterResponse() {
     if (
       typeKey &&
       !/^application\/(?:x-protobuf|protobuf)(?:\s*;|$)/i.test(headers[typeKey])
-    )
+    ) {
+      if (diagnostic) diagnostic.reason = 'content-type'
       return {}
+    }
     const bytes = binary(response.body)
-    if (!bytes || !bytes.length || bytes.length > MAX_BYTES) return {}
+    if (diagnostic && bytes) {
+      diagnostic.beforeBytes = bytes.length
+      diagnostic.afterBytes = bytes.length
+    }
+    if (!bytes || !bytes.length || bytes.length > MAX_BYTES) {
+      if (diagnostic)
+        diagnostic.reason = !bytes
+          ? 'body-unavailable'
+          : !bytes.length
+            ? 'body-empty'
+            : 'body-too-large'
+      return {}
+    }
     const budget = { fields: 0 }
     const output =
       match[1] === 'browse'
         ? browse(bytes, browseTree, budget)
         : match[1] === 'player'
           ? player(bytes, budget)
-          : watch(bytes, budget)
+          : match[1] === 'get_watch'
+            ? watch(bytes, budget)
+            : adBreakExperiment(bytes, budget, diagnostic)
     if (output === undefined) return {}
     const cleanHeaders = {}
     for (const key of Object.keys(headers)) {
@@ -288,10 +441,22 @@ function filterResponse() {
       )
         cleanHeaders[key] = headers[key]
     }
+    if (diagnostic) {
+      diagnostic.afterBytes = output.length
+      diagnostic.reason = 'filtered'
+    }
     // Shadowrocket binary-body-mode uses body, unlike Quantumult X bodyBytes.
     return { body: output, headers: cleanHeaders }
   } catch {
+    if (diagnostic) {
+      diagnostic.reason = 'parse-or-script-error'
+      diagnostic.afterBytes = diagnostic.beforeBytes
+      diagnostic.placementsRemoved = 0
+      diagnostic.slotsRemoved = 0
+    }
     return {}
+  } finally {
+    if (diagnostic) logAdBreakDiagnostic(diagnostic)
   }
 }
 
