@@ -241,6 +241,71 @@ function watch(bytes, budget) {
 // Research-only configuration stripping. This deliberately does NOT synthesize
 // an official no-ad status, response context, continuation or session token.
 // Stable module does not match this endpoint; the supplement must opt in.
+function displayAdBreakExperiment(bytes, slot, budget, diagnostic) {
+  const renderers = fields(slot.data, budget).filter(
+    (field) => field.no === 424701016,
+  )
+  if (renderers.length !== 1 || renderers[0].wire !== 2)
+    throw new Error('unexpected display slot')
+  const panels = at(
+    renderers[0].data,
+    [2, 1, 357104971, 2, 361256913, 1, 138681066],
+    budget,
+  )
+  if (panels.length !== 1) {
+    diagnostic.reason = 'display-slot-not-recognized'
+    return undefined
+  }
+  const panel = panels[0]
+  const headerPath = [2, 194605894, 1, 153515154, 172660663]
+  const cardPath = [3, 49399797, 1, 50195462, 1, 153515154, 172660663]
+  const layoutPath = [2, 183314536, 1]
+  const sponsoredPath = [1, 168777401, 5, 403122092, 5, 1, 5, 1]
+  const exposurePath = [
+    1, 168777401, 5, 1176, 9, 3, 325347951, 2, 169495254, 3, 1,
+  ]
+  const headerMatched = at(panel, headerPath, budget).some(
+    (header) =>
+      at(header, layoutPath, budget).some(
+        (layout) =>
+          ascii(layout, 256).split('|')[0] === 'engagement_header.eml-fe',
+      ) &&
+      at(header, sponsoredPath, budget).some(
+        (label) => ascii(label, 64) === 'Sponsored',
+      ),
+  )
+  const cardMatched = at(panel, cardPath, budget).some(
+    (card) =>
+      at(card, layoutPath, budget).some(
+        (layout) =>
+          ascii(layout, 256).split('|')[0] ===
+          'panel_image_carousel_card_one_button.eml-fe',
+      ) &&
+      at(card, exposurePath, budget).some((url) =>
+        /^https:\/\/www\.youtube\.com\/pagead\/adview(?:\?|$)/.test(
+          ascii(url, 16384),
+        ),
+      ),
+  )
+  if (!headerMatched || !cardMatched) {
+    diagnostic.reason = 'display-slot-not-recognized'
+    return undefined
+  }
+  const slotOutput = rewrite(
+    slot.data,
+    (field) => (field.no === 424701016 ? null : undefined),
+    budget,
+  )
+  const output = rewrite(
+    bytes,
+    (field) =>
+      field.no === 10 ? (slotOutput.length ? slotOutput : null) : undefined,
+    budget,
+  )
+  diagnostic.slotsRemoved = 1
+  return output
+}
+
 function adBreakExperiment(bytes, budget, diagnostic) {
   const root = fields(bytes, budget)
   function single(list, no, wire) {
@@ -259,6 +324,16 @@ function adBreakExperiment(bytes, budget, diagnostic) {
   if (uint32(statusReader) !== 0) {
     diagnostic.reason = 'status-not-zero'
     return undefined
+  }
+  // Separate observed display shape: never relax the existing video branch.
+  if (
+    !root.some((field) => field.no === 2) &&
+    root.some((field) => field.no === 10)
+  ) {
+    const displaySlot = single(root, 10, 2)
+    fields(context.data, budget)
+    fields(session.data, budget)
+    return displayAdBreakExperiment(bytes, displaySlot, budget, diagnostic)
   }
   if (
     !root.some((field) => field.no === 2) ||

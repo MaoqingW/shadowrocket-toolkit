@@ -58,3 +58,35 @@ export function expected(options = {}) {
     slot: options.keepSlot ?? null,
   })
 }
+
+export function displaySlot(options = {}) {
+  const common = [153515154, 172660663]
+  const header = message(
+    wrap(
+      [1, 168777401, 5, 403122092, 5, 1, 5, 1],
+      options.label ?? 'Sponsored',
+    ),
+    wrap([2, 183314536, 1], options.headerLayout ?? 'engagement_header.eml-fe'),
+  )
+  const card = message(
+    wrap(
+      [1, 168777401, 5, 1176, 9, 3, 325347951, 2, 169495254, 3, 1],
+      options.url ?? 'https://www.youtube.com/pagead/adview?fixture=1',
+    ),
+    wrap(
+      [2, 183314536, 1],
+      options.cardLayout ?? 'panel_image_carousel_card_one_button.eml-fe',
+    ),
+  )
+  const panel = message(
+    wrap([2, 194605894, 1, ...common], header),
+    wrap([3, 49399797, 1, 50195462, 1, ...common], card),
+  )
+  return message(
+    wrap(
+      [424701016, 2, 1, options.type ?? 357104971, 2, 361256913, 1, 138681066],
+      panel,
+    ),
+    options.sibling ?? [],
+  )
+}

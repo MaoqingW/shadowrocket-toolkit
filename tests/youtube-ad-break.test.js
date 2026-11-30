@@ -10,6 +10,7 @@ import {
   expected,
   placement,
   slot,
+  displaySlot,
 } from './helpers/youtube-ad-break-fixtures.js'
 const script = readFileSync(
   new URL('../scripts/youtube/response.js', import.meta.url),
@@ -259,4 +260,52 @@ test('logging failures cannot change filtering, and non-experimental interfaces 
     logs,
   })
   expect(logs).toHaveLength(0)
+})
+
+test('display branch removes the complete confirmed slot with no placement and keeps opaque root777 intact', () => {
+  const options = {
+    placement: null,
+    slot: displaySlot(),
+    unknown: message(field(777, [255, 0, 128]), field(777, 'second-unknown')),
+  }
+  const result = execute(response(options))
+  expect(Buffer.from(result.body ?? [])).toEqual(
+    response({ ...options, slot: null }),
+  )
+  expect(execute(response(options), { noArgument: true })).toEqual({})
+})
+test('display branch retains unknown slot wrapper siblings without leaving an empty recognized slot', () => {
+  const sibling = field(999, 'opaque-sibling')
+  const options = {
+    placement: null,
+    slot: displaySlot({ sibling }),
+    unknown: field(777, 'opaque'),
+  }
+  expect(Buffer.from(execute(response(options)).body ?? [])).toEqual(
+    response({ ...options, slot: sibling }),
+  )
+})
+test('shared renderers alone, unknown layouts, ad labels alone or foreign tracking hosts do not trigger display edits', () => {
+  for (const options of [
+    { label: 'Normal' },
+    { headerLayout: 'unknown' },
+    { cardLayout: 'unknown' },
+    { url: 'https://example.invalid/pagead/adview' },
+    { type: 357104972 },
+  ]) {
+    expect(
+      execute(response({ placement: null, slot: displaySlot(options) })),
+    ).toEqual({})
+  }
+  expect(execute(response({ slot: displaySlot() }))).toEqual({}) // do not relax the video branch
+})
+test('malformed known display structures fail open while nonzero response state stays untouched', () => {
+  const broken = wrap(
+    [424701016, 2, 1, 357104971, 2, 361256913, 1, 138681066],
+    [255],
+  )
+  expect(execute(response({ placement: null, slot: broken }))).toEqual({})
+  expect(
+    execute(response({ placement: null, slot: displaySlot(), flag: 1 })),
+  ).toEqual({})
 })

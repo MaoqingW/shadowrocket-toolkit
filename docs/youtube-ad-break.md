@@ -44,7 +44,9 @@
 | 根 8                    | 四份长度相同但数据各不相同，含本次未知运行控制信息                                                                            | 全字段原始字节保留，不把等长误当可复制                              |
 | 根 10→424701016         | 已知广告 slot，含媒体、广告播放器、曝光/交互及关联元数据                                                                      | 删除已确认 slot；若其外壳有未知兄弟则保留，否则移除空的根10外壳     |
 
-## 实验过滤方案
+最新用户反馈：启用中插实验后暂未再次观察到中插，仍未确认完全解决；播放器底部展示与前贴片继续存在。新增独立展示分支见[任务A](youtube-display-ad.md)，Onesie只读研究见[任务B](youtube-onesie-research.md)。
+
+## 实验过滤方案（既有视频中插分支）
 
 共用 `src/youtube/response.js` 的 `fields`、`at`、`rewrite`、ASCII 检查及大小/扫描预算，增加独立 `adBreakExperiment`。原有 browse 相关布局表、路径、判定与保留字节代码均保持原样。
 
@@ -107,7 +109,7 @@ HAR 核验命令针对本次指定样本基线，打印统计/大小/布尔关�
 - `parameterValid=true`：宿主已把预期字符串传给 `$argument`；这是手机端确认参数注入的观测点。
 - `reason=filtered`：仅表示已执行候选配置剥离，仍不代表广告实际跳过或正片必然恢复。
 - `argument-mismatch`：参数缺失/类型或值不符，未读取正文，字节数为 null。更新实验模块并检查 argument 项，不记录其实际值。
-- `status-not-zero`、`missing-ad-branches`、`slot-not-recognized`、`placement-not-recognized`：相应条件不符合，原样放行。`status-not-zero` 不推断字段5的正式语义。
+- `status-not-zero`、`missing-ad-branches`、`slot-not-recognized`、`placement-not-recognized`、`display-slot-not-recognized`：相应条件不符合，原样放行。`status-not-zero` 不推断字段5的正式语义。
 - `method`、`http-status`、`content-type`、`body-unavailable`、`body-empty`、`body-too-large`：入口或数据不符合处理条件。
 - `parse-or-script-error`：解析或脚本异常，原样放行；禁止输出异常原文。读到正文后放行时，afterBytes 等于 beforeBytes；读取前放行则字节数可能为 null。
 
@@ -117,11 +119,11 @@ HAR 核验命令针对本次指定样本基线，打印统计/大小/布尔关�
 
 [实验 Module Raw URL](https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/modules/youtube-ad-break-experimental.sgmodule)
 
-[本版独立脚本](https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/youtube/response.js?v=ad-break-20261130-1)
+[本版独立脚本](https://raw.githubusercontent.com/MaoqingW/shadowrocket-toolkit/refs/heads/main/scripts/youtube/response.js?v=ad-break-20261130-2)
 
-模块和最新生成脚本随本轮同一提交发布到 `main`。在 iPhone Shadowrocket「配置 → 模块 → +」导入实验 Module Raw URL，并保留稳定首页模块。实验模块明确传入 `argument=adBreakExperiment=strip-config`；脚本直接比较 `$argument` 字符串，仅完全匹配才进入实验分支。已用从实际模块文件提取的参数完成离线注入测试；真机注入与日志可见性仍通过下面的日志确认。
+模块和最新生成脚本应在同一次提交发布到 `main`；只有本地变更时远程脚本不会更新。在 iPhone Shadowrocket「配置 → 模块 → +」导入实验 Module Raw URL，并保留稳定首页模块。实验模块明确传入 `argument=adBreakExperiment=strip-config`；脚本直接比较 `$argument` 字符串，仅完全匹配才进入实验分支。已用从实际模块文件提取的参数完成离线注入测试；真机注入与日志可见性仍通过下面的日志确认。
 
-**刷新脚本缓存：** 已安装实验模块时，更新或重新导入实验模块，确认它的 `script-path` 末尾为 `?v=ad-break-20261130-1`。该下载地址与原来的无参数 URL 不同，用于获取本次新脚本。保存后重启隧道，强制退出并重新打开 YouTube。若命中请求后仍完全没有 `[YTAdBreak]` 日志，检查是否加载到旧脚本；可在实验模块的脚本地址末尾改用新的版本值，如 `?v=ad-break-20261130-1-reload`，保存以触发新的 URL 下载，然后再次复测。不要改稳定模块或通过扩大 MITM/阻断 QUIC解决缓存问题。
+**刷新脚本缓存：** 已安装实验模块时，更新或重新导入实验模块，确认它的 `script-path` 末尾为 `?v=ad-break-20261130-2`。该下载地址与原来的无参数 URL 不同，用于获取本次新脚本。保存后重启隧道，强制退出并重新打开 YouTube。若命中请求后仍完全没有 `[YTAdBreak]` 日志，检查是否加载到旧脚本；可在实验模块的脚本地址末尾改用新的版本值，如 `?v=ad-break-20261130-2-reload`，保存以触发新的 URL 下载，然后再次复测。不要改稳定模块或通过扩大 MITM/阻断 QUIC解决缓存问题。
 
 1. 保留已成功的稳定模块和旧脚本备份；实验补充模块作为独立开关，首次试用时从关闭状态开始。
 2. 确认加载的是本轮构建脚本、显式参数传递正确、精确 ad_break 请求命中；不通过扩大 MITM 或阻断 QUIC 强行制造命中。

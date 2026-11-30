@@ -21,7 +21,9 @@
     "pretest": "npm run build:netease && npm run build:youtube",
     "build:youtube": "node tools/build-youtube.js",
     "youtube:verify-har": "node tools/verify-youtube-har.js",
-    "youtube:verify-ad-break-har": "node tools/verify-youtube-ad-break-har.js"
+    "youtube:verify-ad-break-har": "node tools/verify-youtube-ad-break-har.js",
+    "youtube:verify-display-har": "node tools/verify-youtube-ad-break-har.js --display",
+    "youtube:analyze-onesie": "node tools/analyze-youtube-onesie-har.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

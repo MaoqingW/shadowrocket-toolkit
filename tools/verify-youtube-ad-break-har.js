@@ -104,7 +104,7 @@ export function verifyAdBreak(before, after) {
   for (const data of get(after, [2, 84813246])) splitWire(data)
   return summary
 }
-function execute(script, entry, body, experiment) {
+function execute(script, entry, body, experiment, expectedPlacements = 2) {
   let result,
     calls = 0
   const logs = []
@@ -151,7 +151,7 @@ function execute(script, entry, body, experiment) {
     )
     const changed = !body.equals(output)
     assert(
-      diagnostic.placementsRemoved === (changed ? 2 : 0) &&
+      diagnostic.placementsRemoved === (changed ? expectedPlacements : 0) &&
         diagnostic.slotsRemoved === (changed ? 1 : 0),
       'diagnostic count mismatch',
     )
@@ -294,13 +294,83 @@ export function verifyAdBreakHar(file) {
     ),
   }
 }
+export function verifyDisplayHar(file) {
+  const entries = JSON.parse(readFileSync(file, 'utf8')).log.entries
+  const candidates = entries
+    .map((entry, index) => ({ entry, index }))
+    .filter(
+      ({ entry }) =>
+        new URL(entry.request.url).hostname === 'youtubei.googleapis.com' &&
+        new URL(entry.request.url).pathname === '/youtubei/v1/player/ad_break',
+    )
+  assert(
+    entries.length === 142 &&
+      candidates.length === 1 &&
+      candidates[0].index === 41,
+    'unexpected display HAR',
+  )
+  const entry = candidates[0].entry
+  assert(
+    entry.response.status === 200 &&
+      entry.response.content.encoding === 'base64' &&
+      entry.response.content.mimeType === 'application/x-protobuf',
+  )
+  const before = Buffer.from(entry.response.content.text, 'base64')
+  assert(before.length === 280730)
+  const script = readFileSync(
+    new URL('../scripts/youtube/response.js', import.meta.url),
+    'utf8',
+  )
+  const after = execute(script, entry, before, true, 0)
+  const audit = verifyAdBreak(before, after)
+  assert(audit.placementsRemoved === 0 && audit.slotsRemoved === 1)
+  assert(!splitWire(before).some((f) => f.no === 2))
+  const original777 = splitWire(before).filter((f) => f.no === 777),
+    output777 = splitWire(after).filter((f) => f.no === 777)
+  assert(
+    original777.length === 1 &&
+      output777.length === 1 &&
+      original777[0].raw.equals(output777[0].raw),
+    'root777 changed',
+  )
+  assert(
+    execute(script, entry, before, false, 0).equals(before),
+    'missing parameter changed display',
+  )
+  for (const broken of [
+    before.subarray(0, -1),
+    Buffer.concat([before, Buffer.from([128])]),
+  ])
+    assert(
+      execute(script, entry, broken, true, 0).equals(broken),
+      'damaged display changed',
+    )
+  return {
+    entries: entries.length,
+    entry: 41,
+    bytesBefore: before.length,
+    bytesAfter: after.length,
+    ...audit,
+    root777Preserved: true,
+    unknownRoot777PayloadBytes: original777[0].data.length,
+  }
+}
 if (
   process.argv[1] &&
   pathToFileURL(process.argv[1]).href === import.meta.url
 ) {
   try {
-    assert(process.argv.length === 3)
-    console.log(JSON.stringify(verifyAdBreakHar(process.argv[2]), null, 2))
+    const display = process.argv[2] === '--display'
+    assert(process.argv.length === (display ? 4 : 3))
+    console.log(
+      JSON.stringify(
+        display
+          ? verifyDisplayHar(process.argv[3])
+          : verifyAdBreakHar(process.argv[2]),
+        null,
+        2,
+      ),
+    )
   } catch {
     console.error('ad_break HAR 验证失败；为保护隐私不打印原始异常或正文。')
     process.exitCode = 1
