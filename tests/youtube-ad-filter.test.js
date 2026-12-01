@@ -241,7 +241,8 @@ test('a scan budget overflow fails open instead of producing partial edits', () 
 })
 test('larger than 2 MiB retains opaque bytes with only the known ad removed', () => {
   const opaque = field(500, new Uint8Array(2200000).fill(255))
-  expect(Buffer.from(execute(message(opaque, browse())).body)).toEqual(
-    message(opaque, browse(paths[0], [card([richItem(false)])])),
-  )
+  const actual = Buffer.from(execute(message(opaque, browse())).body)
+  const expected = message(opaque, browse(paths[0], [card([richItem(false)])]))
+  // Compare every byte without generic object traversal over millions of keys.
+  expect(actual.equals(expected)).toBe(true)
 })
