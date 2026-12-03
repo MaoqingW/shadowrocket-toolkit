@@ -4,6 +4,8 @@
 
 主模块包含知乎 `commercial_api/` 路径拦截、推荐流及回答流广告过滤，其他 App 暂保留分组注释。推荐流脚本处理 `data` 和 `dataV1` 中的品牌广告及推广回答；回答流脚本仅移除 `/next-render` 的 `data` 中 `type=ad` 的条目。模块已配置 `main` 分支的公开 HTTPS 脚本地址，日常开发和更新统一使用 `main`。详见[知乎广告过滤](docs/zhihu-ad-filter.md)。示范脚本仅处理模拟 JSON，独立于模块。
 
+跨 App 的技术选型、Proxyman 与 ChatGPT、Codex、Shadowrocket 协作流程，以及工程验证原则和技术边界，见[iPhone App 广告过滤工作流](docs/ios-ad-filter-workflow.md)。
+
 ## 本地开发
 
 使用 `.nvmrc` 中的 Node.js 22 LTS。安装依赖后可运行整套检查。
